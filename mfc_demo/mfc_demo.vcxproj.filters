@@ -27,9 +27,24 @@
     <ClInclude Include="mfc_demo.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="VideoClip.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="VideoEditorDlg.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="VideoProcessor.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="mfc_demo.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="VideoEditorDlg.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="VideoProcessor.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
