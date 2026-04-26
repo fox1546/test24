@@ -62,6 +62,14 @@ public:
         m_totalDuration = 0;
     }
     
+    void UpdateSegmentDuration(size_t index, double newDuration) {
+        if (index < m_segments.size()) {
+            double oldDuration = m_segments[index].duration;
+            m_segments[index].duration = newDuration;
+            m_totalDuration += (newDuration - oldDuration);
+        }
+    }
+    
     std::vector<VideoSegment>::iterator begin() { return m_segments.begin(); }
     std::vector<VideoSegment>::iterator end() { return m_segments.end(); }
     std::vector<VideoSegment>::const_iterator begin() const { return m_segments.begin(); }

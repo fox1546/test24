@@ -11,7 +11,7 @@
 
 static std::wstring StringToWString(const std::string& str) {
     if (str.empty()) return L"";
-    int size = MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, nullptr, 0);
+    int size = MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, NULL, 0);
     std::wstring wstr(size - 1, 0);
     MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, &wstr[0], size);
     return wstr;
@@ -19,15 +19,15 @@ static std::wstring StringToWString(const std::string& str) {
 
 static std::string WStringToString(const std::wstring& wstr) {
     if (wstr.empty()) return "";
-    int size = WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    int size = WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), -1, NULL, 0, NULL, NULL);
     std::string str(size - 1, 0);
-    WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), -1, &str[0], size, nullptr, nullptr);
+    WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), -1, &str[0], size, NULL, NULL);
     return str;
 }
 
 VideoProcessor::VideoProcessor() 
-    : m_progressCallback(nullptr)
-    , m_callbackUserData(nullptr)
+    : m_progressCallback(NULL)
+    , m_callbackUserData(NULL)
     , m_status(ProcessStatus::Idle)
     , m_cancelled(false)
 {
@@ -40,7 +40,7 @@ VideoProcessor::~VideoProcessor() {
 
 std::wstring VideoProcessor::BuildFFmpegPath() {
     WCHAR path[MAX_PATH] = {0};
-    GetModuleFileNameW(nullptr, path, MAX_PATH);
+    GetModuleFileNameW(NULL, path, MAX_PATH);
     
     std::wstring exePath(path);
     size_t lastSep = exePath.find_last_of(L"\\/");
@@ -53,7 +53,7 @@ std::wstring VideoProcessor::BuildFFmpegPath() {
 
 std::wstring VideoProcessor::BuildFFprobePath() {
     WCHAR path[MAX_PATH] = {0};
-    GetModuleFileNameW(nullptr, path, MAX_PATH);
+    GetModuleFileNameW(NULL, path, MAX_PATH);
     
     std::wstring exePath(path);
     size_t lastSep = exePath.find_last_of(L"\\/");
@@ -93,7 +93,7 @@ std::wstring VideoProcessor::ExecuteCommand(const std::wstring& command) {
     SECURITY_ATTRIBUTES saAttr;
     saAttr.nLength = sizeof(SECURITY_ATTRIBUTES);
     saAttr.bInheritHandle = TRUE;
-    saAttr.lpSecurityDescriptor = nullptr;
+    saAttr.lpSecurityDescriptor = NULL;
     
     HANDLE hReadPipe, hWritePipe;
     if (!CreatePipe(&hReadPipe, &hWritePipe, &saAttr, 0)) {
@@ -116,8 +116,8 @@ std::wstring VideoProcessor::ExecuteCommand(const std::wstring& command) {
     
     std::wstring cmdLine = command;
     
-    if (!CreateProcessW(nullptr, &cmdLine[0], nullptr, nullptr, TRUE, 
-                        CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
+    if (!CreateProcessW(NULL, &cmdLine[0], NULL, NULL, TRUE, 
+                        CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
         m_lastError = L"CreateProcess failed: " + std::to_wstring(GetLastError());
         CloseHandle(hReadPipe);
         CloseHandle(hWritePipe);
@@ -128,7 +128,7 @@ std::wstring VideoProcessor::ExecuteCommand(const std::wstring& command) {
     
     DWORD bytesRead;
     CHAR buffer[4096];
-    while (ReadFile(hReadPipe, buffer, sizeof(buffer) - 1, &bytesRead, nullptr) && bytesRead > 0) {
+    while (ReadFile(hReadPipe, buffer, sizeof(buffer) - 1, &bytesRead, NULL) && bytesRead > 0) {
         buffer[bytesRead] = '\0';
         result += StringToWString(std::string(buffer));
     }
@@ -261,7 +261,7 @@ bool VideoProcessor::TrimVideo(const std::wstring& inputPath,
         << L" -c copy \"" << outputPath << L"\"";
     
     if (m_progressCallback) {
-        m_progressCallback(10, L"正在裁剪视频...", m_callbackUserData);
+        m_progressCallback(10, L"Trimming video...", m_callbackUserData);
     }
     
     std::wstring result = ExecuteCommand(cmd.str());
@@ -276,7 +276,7 @@ bool VideoProcessor::TrimVideo(const std::wstring& inputPath,
     }
     
     if (m_progressCallback) {
-        m_progressCallback(100, L"裁剪完成", m_callbackUserData);
+        m_progressCallback(100, L"Trim completed", m_callbackUserData);
     }
     
     if (result.empty() && !m_lastError.empty()) {
@@ -310,8 +310,8 @@ bool VideoProcessor::CreateConcatFile(const std::vector<std::wstring>& tempFiles
     
     file.imbue(std::locale(std::locale(), new std::codecvt_utf8<wchar_t>));
     
-    for (const auto& tempFile : tempFiles) {
-        file << L"file '" << tempFile << L"'\n";
+    for (size_t i = 0; i < tempFiles.size(); i++) {
+        file << L"file '" << tempFiles[i] << L"'\n";
     }
     
     file.close();
@@ -331,7 +331,7 @@ bool VideoProcessor::ConcatenateVideos(const std::vector<VideoSegment>& segments
     
     if (segments.size() == 1) {
         if (m_progressCallback) {
-            m_progressCallback(50, L"复制单个片段...", m_callbackUserData);
+            m_progressCallback(50, L"Copying single segment...", m_callbackUserData);
         }
         
         if (segments[0].startTime == 0 && 
@@ -356,8 +356,8 @@ bool VideoProcessor::ConcatenateVideos(const std::vector<VideoSegment>& segments
     for (int i = 0; i < totalSegments; i++) {
         if (m_cancelled) {
             m_status = ProcessStatus::Cancelled;
-            for (const auto& f : tempFiles) {
-                DeleteFileW(f.c_str());
+            for (size_t j = 0; j < tempFiles.size(); j++) {
+                DeleteFileW(tempFiles[j].c_str());
             }
             DeleteFileW(concatFilePath.c_str());
             return false;
@@ -365,8 +365,9 @@ bool VideoProcessor::ConcatenateVideos(const std::vector<VideoSegment>& segments
         
         if (m_progressCallback) {
             int progress = (i * 80) / totalSegments;
-            m_progressCallback(progress, L"处理片段 " + std::to_wstring(i + 1) + L"/" + std::to_wstring(totalSegments), 
-                              m_callbackUserData);
+            std::wstringstream msg;
+            msg << L"Processing segment " << (i + 1) << L"/" << totalSegments;
+            m_progressCallback(progress, msg.str(), m_callbackUserData);
         }
         
         std::wstring tempFile = GenerateTempFileName();
@@ -380,8 +381,8 @@ bool VideoProcessor::ConcatenateVideos(const std::vector<VideoSegment>& segments
             }
         } else {
             if (!TrimVideo(seg.filePath, tempFile, seg.startTime, seg.duration)) {
-                for (const auto& f : tempFiles) {
-                    DeleteFileW(f.c_str());
+                for (size_t j = 0; j < tempFiles.size(); j++) {
+                    DeleteFileW(tempFiles[j].c_str());
                 }
                 m_status = ProcessStatus::Failed;
                 return false;
@@ -390,15 +391,15 @@ bool VideoProcessor::ConcatenateVideos(const std::vector<VideoSegment>& segments
     }
     
     if (!CreateConcatFile(tempFiles, concatFilePath)) {
-        for (const auto& f : tempFiles) {
-            DeleteFileW(f.c_str());
+        for (size_t j = 0; j < tempFiles.size(); j++) {
+            DeleteFileW(tempFiles[j].c_str());
         }
         m_status = ProcessStatus::Failed;
         return false;
     }
     
     if (m_progressCallback) {
-        m_progressCallback(85, L"正在合并视频...", m_callbackUserData);
+        m_progressCallback(85, L"Merging videos...", m_callbackUserData);
     }
     
     std::wstring ffmpegPath = m_ffmpegPath;
@@ -413,13 +414,13 @@ bool VideoProcessor::ConcatenateVideos(const std::vector<VideoSegment>& segments
     
     std::wstring result = ExecuteCommand(cmd.str());
     
-    for (const auto& f : tempFiles) {
-        DeleteFileW(f.c_str());
+    for (size_t j = 0; j < tempFiles.size(); j++) {
+        DeleteFileW(tempFiles[j].c_str());
     }
     DeleteFileW(concatFilePath.c_str());
     
     if (m_progressCallback) {
-        m_progressCallback(100, L"合并完成", m_callbackUserData);
+        m_progressCallback(100, L"Merge completed", m_callbackUserData);
     }
     
     if (result.empty() && !m_lastError.empty()) {

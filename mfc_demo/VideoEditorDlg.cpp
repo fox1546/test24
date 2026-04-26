@@ -8,13 +8,13 @@
 #pragma comment(linker,"\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
 VideoEditorDlg::VideoEditorDlg() 
-    : m_hWnd(nullptr)
-    , m_hListTimeline(nullptr)
-    , m_hEditStart(nullptr)
-    , m_hEditEnd(nullptr)
-    , m_hStaticInfo(nullptr)
-    , m_hStaticProgress(nullptr)
-    , m_hProgressBar(nullptr)
+    : m_hWnd(NULL)
+    , m_hListTimeline(NULL)
+    , m_hEditStart(NULL)
+    , m_hEditEnd(NULL)
+    , m_hStaticInfo(NULL)
+    , m_hStaticProgress(NULL)
+    , m_hProgressBar(NULL)
     , m_selectedIndex(-1)
 {
     m_processor.SetProgressCallback(ProgressCallback, this);
@@ -29,7 +29,7 @@ INT_PTR VideoEditorDlg::DoModal(HINSTANCE hInstance, HWND hParent) {
 }
 
 INT_PTR CALLBACK VideoEditorDlg::DlgProcStatic(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) {
-    VideoEditorDlg* pThis = nullptr;
+    VideoEditorDlg* pThis = NULL;
     
     if (message == WM_INITDIALOG) {
         pThis = (VideoEditorDlg*)lParam;
@@ -122,27 +122,32 @@ void VideoEditorDlg::OnInitDialog(HWND hDlg) {
     ZeroMemory(&lvcol, sizeof(lvcol));
     lvcol.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_SUBITEM;
     
-    lvcol.pszText = L"#";
+    WCHAR col0[] = L"#";
+    lvcol.pszText = col0;
     lvcol.cx = 40;
     lvcol.iSubItem = 0;
     ListView_InsertColumn(m_hListTimeline, 0, &lvcol);
     
-    lvcol.pszText = L"文件名";
+    WCHAR col1[] = L"Filename";
+    lvcol.pszText = col1;
     lvcol.cx = (int)(width * 0.4);
     lvcol.iSubItem = 1;
     ListView_InsertColumn(m_hListTimeline, 1, &lvcol);
     
-    lvcol.pszText = L"开始时间";
+    WCHAR col2[] = L"Start";
+    lvcol.pszText = col2;
     lvcol.cx = 80;
     lvcol.iSubItem = 2;
     ListView_InsertColumn(m_hListTimeline, 2, &lvcol);
     
-    lvcol.pszText = L"结束时间";
+    WCHAR col3[] = L"End";
+    lvcol.pszText = col3;
     lvcol.cx = 80;
     lvcol.iSubItem = 3;
     ListView_InsertColumn(m_hListTimeline, 3, &lvcol);
     
-    lvcol.pszText = L"时长";
+    WCHAR col4[] = L"Duration";
+    lvcol.pszText = col4;
     lvcol.cx = 80;
     lvcol.iSubItem = 4;
     ListView_InsertColumn(m_hListTimeline, 4, &lvcol);
@@ -153,27 +158,141 @@ void VideoEditorDlg::OnInitDialog(HWND hDlg) {
     UpdateUIState();
     
     if (!m_processor.IsFFmpegAvailable()) {
-        ShowMessage(L"警告: 未检测到FFmpeg。请将ffmpeg.exe和ffprobe.exe放置在程序目录或系统PATH中。");
+        ShowMessage(L"Warning: FFmpeg not found. Place ffmpeg.exe and ffprobe.exe in program folder.");
+    }
+}
+
+static void BuildFilterString(WCHAR* buffer, int bufferSize) {
+    WCHAR* p = buffer;
+    int remaining = bufferSize;
+    
+    const WCHAR* filter1 = L"Video Files (*.mp4;*.mkv;*.avi;*.mov;*.wmv)";
+    const WCHAR* ext1 = L"*.mp4;*.mkv;*.avi;*.mov;*.wmv";
+    const WCHAR* filter2 = L"MP4 Files (*.mp4)";
+    const WCHAR* ext2 = L"*.mp4";
+    const WCHAR* filter3 = L"MKV Files (*.mkv)";
+    const WCHAR* ext3 = L"*.mkv";
+    const WCHAR* filter4 = L"All Files (*.*)";
+    const WCHAR* ext4 = L"*.*";
+    
+    int len;
+    len = (int)wcslen(filter1) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, filter1);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(ext1) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, ext1);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(filter2) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, filter2);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(ext2) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, ext2);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(filter3) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, filter3);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(ext3) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, ext3);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(filter4) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, filter4);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(ext4) + 1;
+    if (remaining > len + 1) {
+        wcscpy_s(p, remaining, ext4);
+        p += len;
+        *p = L'\0';
+    }
+}
+
+static void BuildSaveFilterString(WCHAR* buffer, int bufferSize) {
+    WCHAR* p = buffer;
+    int remaining = bufferSize;
+    
+    const WCHAR* filter1 = L"MP4 Files (*.mp4)";
+    const WCHAR* ext1 = L"*.mp4";
+    const WCHAR* filter2 = L"MKV Files (*.mkv)";
+    const WCHAR* ext2 = L"*.mkv";
+    const WCHAR* filter3 = L"AVI Files (*.avi)";
+    const WCHAR* ext3 = L"*.avi";
+    
+    int len;
+    len = (int)wcslen(filter1) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, filter1);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(ext1) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, ext1);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(filter2) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, filter2);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(ext2) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, ext2);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(filter3) + 1;
+    if (remaining > len) {
+        wcscpy_s(p, remaining, filter3);
+        p += len;
+        remaining -= len;
+    }
+    len = (int)wcslen(ext3) + 1;
+    if (remaining > len + 1) {
+        wcscpy_s(p, remaining, ext3);
+        p += len;
+        *p = L'\0';
     }
 }
 
 void VideoEditorDlg::OnImportVideo() {
     OPENFILENAMEW ofn;
     WCHAR szFile[32767] = {0};
+    WCHAR filter[4096] = {0};
+    
+    BuildFilterString(filter, 4096);
     
     ZeroMemory(&ofn, sizeof(ofn));
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = m_hWnd;
     ofn.lpstrFile = szFile;
-    ofn.nMaxFile = sizeof(szFile);
-    ofn.lpstrFilter = L"视频文件 (*.mp4;*.mkv;*.avi;*.mov;*.wmv)\0*.mp4;*.mkv;*.avi;*.mov;*.wmv\0"
-                      L"MP4文件 (*.mp4)\0*.mp4\0"
-                      L"MKV文件 (*.mkv)\0*.mkv\0"
-                      L"所有文件 (*.*)\0*.*\0";
+    ofn.nMaxFile = sizeof(szFile) / sizeof(WCHAR);
+    ofn.lpstrFilter = filter;
     ofn.nFilterIndex = 1;
-    ofn.lpstrFileTitle = nullptr;
+    ofn.lpstrFileTitle = NULL;
     ofn.nMaxFileTitle = 0;
-    ofn.lpstrInitialDir = nullptr;
+    ofn.lpstrInitialDir = NULL;
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_EXPLORER;
     
     if (GetOpenFileNameW(&ofn)) {
@@ -256,18 +375,18 @@ void VideoEditorDlg::OnTrimSelected() {
     std::wstringstream info;
     if (m_selectedIndex < (int)m_videoInfos.size()) {
         const VideoInfo& vinfo = m_videoInfos[m_selectedIndex];
-        info << L"分辨率: " << vinfo.width << L"x" << vinfo.height 
-             << L" | 帧率: " << std::fixed << std::setprecision(2) << vinfo.fps
-             << L" | 总时长: " << FormatTime(vinfo.duration);
+        info << L"Resolution: " << vinfo.width << L"x" << vinfo.height 
+             << L" | FPS: " << std::fixed << std::setprecision(2) << vinfo.fps
+             << L" | Total: " << FormatTime(vinfo.duration);
     } else {
-        info << L"片段时长: " << FormatTime(seg.duration);
+        info << L"Duration: " << FormatTime(seg.duration);
     }
     SetWindowTextW(m_hStaticInfo, info.str().c_str());
 }
 
 void VideoEditorDlg::OnApplyTrim() {
     if (m_selectedIndex < 0 || m_selectedIndex >= (int)m_timeline.GetSegmentCount()) {
-        ShowError(L"请先选择一个视频片段");
+        ShowError(L"Please select a video clip first");
         return;
     }
     
@@ -286,17 +405,18 @@ void VideoEditorDlg::OnApplyTrim() {
     }
     
     if (startTime >= endTime) {
-        ShowError(L"开始时间必须小于结束时间");
+        ShowError(L"Start time must be less than end time");
         return;
     }
     
     VideoSegment& seg = m_timeline.GetSegment(m_selectedIndex);
     double oldDuration = seg.duration;
+    double newDuration = endTime - startTime;
     seg.startTime = startTime;
     seg.endTime = endTime;
-    seg.duration = endTime - startTime;
+    seg.duration = newDuration;
     
-    m_timeline.m_totalDuration += (seg.duration - oldDuration);
+    m_timeline.UpdateSegmentDuration(m_selectedIndex, newDuration);
     
     UpdateTimelineList();
     
@@ -308,17 +428,20 @@ void VideoEditorDlg::OnApplyTrim() {
     swprintf_s(szEnd2, L"%.3f", seg.endTime);
     SetWindowTextW(m_hEditEnd, szEnd2);
     
-    ShowMessage(L"裁剪参数已应用");
+    ShowMessage(L"Trim settings applied");
 }
 
 void VideoEditorDlg::OnExportVideo() {
     if (m_timeline.GetSegmentCount() == 0) {
-        ShowError(L"时间轴为空，请先添加视频素材");
+        ShowError(L"Timeline is empty. Please add video clips first.");
         return;
     }
     
     OPENFILENAMEW ofn;
     WCHAR szFile[32767] = {0};
+    WCHAR filter[4096] = {0};
+    
+    BuildSaveFilterString(filter, 4096);
     
     wcscpy_s(szFile, L"output.mp4");
     
@@ -326,14 +449,12 @@ void VideoEditorDlg::OnExportVideo() {
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = m_hWnd;
     ofn.lpstrFile = szFile;
-    ofn.nMaxFile = sizeof(szFile);
-    ofn.lpstrFilter = L"MP4文件 (*.mp4)\0*.mp4\0"
-                      L"MKV文件 (*.mkv)\0*.mkv\0"
-                      L"AVI文件 (*.avi)\0*.avi\0";
+    ofn.nMaxFile = sizeof(szFile) / sizeof(WCHAR);
+    ofn.lpstrFilter = filter;
     ofn.nFilterIndex = 1;
-    ofn.lpstrFileTitle = nullptr;
+    ofn.lpstrFileTitle = NULL;
     ofn.nMaxFileTitle = 0;
-    ofn.lpstrInitialDir = nullptr;
+    ofn.lpstrInitialDir = NULL;
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT;
     
     if (GetSaveFileNameW(&ofn)) {
@@ -347,10 +468,10 @@ void VideoEditorDlg::OnExportVideo() {
         EnableWindow(GetDlgItem(m_hWnd, IDC_BUTTON_TRIM), FALSE);
         EnableWindow(GetDlgItem(m_hWnd, IDC_BUTTON_APPLY_TRIM), FALSE);
         
-        SetWindowTextW(m_hStaticProgress, L"正在导出视频...");
+        SetWindowTextW(m_hStaticProgress, L"Exporting video...");
         
         MSG msg;
-        while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+        while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
@@ -368,13 +489,13 @@ void VideoEditorDlg::OnExportVideo() {
         SendMessage(m_hProgressBar, PBM_SETPOS, 0, 0);
         
         if (success) {
-            std::wstring msg = L"视频导出成功！\n保存到: " + outputPath;
-            MessageBoxW(m_hWnd, msg.c_str(), L"成功", MB_OK | MB_ICONINFORMATION);
-            SetWindowTextW(m_hStaticProgress, L"导出完成");
+            std::wstring msgText = L"Video exported successfully!\nSaved to: " + outputPath;
+            MessageBoxW(m_hWnd, msgText.c_str(), L"Success", MB_OK | MB_ICONINFORMATION);
+            SetWindowTextW(m_hStaticProgress, L"Export completed");
         } else {
-            std::wstring errorMsg = L"导出失败:\n" + m_processor.GetLastError();
-            MessageBoxW(m_hWnd, errorMsg.c_str(), L"错误", MB_OK | MB_ICONERROR);
-            SetWindowTextW(m_hStaticProgress, L"导出失败");
+            std::wstring errorMsg = L"Export failed:\n" + m_processor.GetLastError();
+            MessageBoxW(m_hWnd, errorMsg.c_str(), L"Error", MB_OK | MB_ICONERROR);
+            SetWindowTextW(m_hStaticProgress, L"Export failed");
         }
     }
 }
@@ -443,13 +564,13 @@ void VideoEditorDlg::UpdateUIState() {
     EnableWindow(GetDlgItem(m_hWnd, IDC_EDIT_END), hasSelection);
     
     std::wstringstream info;
-    info << L"总片段数: " << m_timeline.GetSegmentCount() 
-         << L" | 总时长: " << FormatTime(m_timeline.GetTotalDuration());
+    info << L"Clips: " << m_timeline.GetSegmentCount() 
+         << L" | Total: " << FormatTime(m_timeline.GetTotalDuration());
     SetWindowTextW(m_hStaticInfo, info.str().c_str());
 }
 
 void VideoEditorDlg::ShowError(const std::wstring& message) {
-    MessageBoxW(m_hWnd, message.c_str(), L"错误", MB_OK | MB_ICONERROR);
+    MessageBoxW(m_hWnd, message.c_str(), L"Error", MB_OK | MB_ICONERROR);
 }
 
 void VideoEditorDlg::ShowMessage(const std::wstring& message) {
@@ -468,7 +589,7 @@ void VideoEditorDlg::OnProgress(int progress, const std::wstring& message) {
     SetWindowTextW(m_hStaticProgress, message.c_str());
     
     MSG msg;
-    while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+    while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
         TranslateMessage(&msg);
         DispatchMessage(&msg);
     }
