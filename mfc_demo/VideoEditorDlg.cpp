@@ -1,4 +1,5 @@
 #include "framework.h"
+#include "Resource.h"
 #include "VideoEditorDlg.h"
 #include <sstream>
 #include <iomanip>

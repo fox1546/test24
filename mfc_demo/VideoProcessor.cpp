@@ -118,7 +118,9 @@ std::wstring VideoProcessor::ExecuteCommand(const std::wstring& command) {
     
     if (!CreateProcessW(NULL, &cmdLine[0], NULL, NULL, TRUE, 
                         CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
-        m_lastError = L"CreateProcess failed: " + std::to_wstring(GetLastError());
+        WCHAR errorMsg[128];
+        swprintf_s(errorMsg, L"CreateProcess failed: %lu", GetLastError());
+        m_lastError = errorMsg;
         CloseHandle(hReadPipe);
         CloseHandle(hWritePipe);
         return L"";
@@ -144,7 +146,9 @@ std::wstring VideoProcessor::ExecuteCommand(const std::wstring& command) {
     CloseHandle(pi.hThread);
     
     if (exitCode != 0) {
-        m_lastError = L"Process exited with code: " + std::to_wstring(exitCode) + L"\n" + result;
+        WCHAR codeStr[64];
+        swprintf_s(codeStr, L"Process exited with code: %lu\n", exitCode);
+        m_lastError = codeStr + result;
         return L"";
     }
     
